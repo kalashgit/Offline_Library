@@ -1,0 +1,5 @@
+Start with one recurring task that creates friction. Describe the expected outcome in plain language, then list the actions that reliably produce it. Keep the first version short enough that the person doing the work can use it without stopping to study a manual.
+
+Test the process with the people who perform it. Watch where instructions are unclear, where information is missing, and where work waits for a decision. Revise the steps using those observations. Assign an owner to maintain the process and define when it should be reviewed.
+
+Measure whether the new system improves the outcome that matters. A useful measure is connected to the purpose of the process; it is not simply a number that is easy to collect. Keep what works, correct what does not, and record important changes so the system can improve over time.

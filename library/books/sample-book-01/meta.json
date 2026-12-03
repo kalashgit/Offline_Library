@@ -1,0 +1,19 @@
+{
+  "id": "sample-book-01",
+  "title": "Sample Business Systems Reader",
+  "author": "Offline Library Project",
+  "chapters": [
+    {
+      "chapterId": "ch01",
+      "title": "Why Systems Matter",
+      "textPath": "./library/books/sample-book-01/text/ch01.txt",
+      "audioPath": null
+    },
+    {
+      "chapterId": "ch02",
+      "title": "Improving a Repeatable Process",
+      "textPath": "./library/books/sample-book-01/text/ch02.txt",
+      "audioPath": null
+    }
+  ]
+}

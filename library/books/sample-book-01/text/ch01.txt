@@ -1,0 +1,5 @@
+A business process is a repeatable sequence of actions that turns an input into an outcome. A useful system makes that sequence visible: people can see what starts the work, who owns each step, what quality looks like, and how the result is checked.
+
+A process should not exist merely because a document says it exists. It should help someone complete real work with less confusion, fewer avoidable errors, and a more reliable result. The first step in improving a process is to observe what actually happens, not what the team assumes happens.
+
+Good systems support people. They do not remove judgment from situations that require experience, care, or adaptation. A clear process gives a team a stable starting point and makes exceptions easier to recognize.
