@@ -1,0 +1,15 @@
+{
+  "version": "0.1.0",
+  "books": [
+    {
+      "id": "sample-book-01",
+      "title": "Sample Business Systems Reader",
+      "author": "Offline Library Project",
+      "coverColor": "#345B5B",
+      "totalChapters": 2,
+      "hasAudio": false,
+      "path": "./library/books/sample-book-01/",
+      "estimatedSizeKb": 2.5
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "BookMetadata",
+  "type": "object",
+  "required": ["id", "title", "author", "chapters"],
+  "properties": {
+    "id": {"type": "string"},
+    "title": {"type": "string"},
+    "author": {"type": "string"},
+    "chapters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["chapterId", "title", "textPath", "audioPath"],
+        "properties": {
+          "chapterId": {"type": "string"},
+          "title": {"type": "string"},
+          "textPath": {"type": "string"},
+          "audioPath": {"type": ["string", "null"]}
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}
