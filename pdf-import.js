@@ -73,6 +73,27 @@ export async function deleteImport(id) {
   });
 }
 
+export async function putImport(record) {
+  await tx('books', 'readwrite', (books) => books.put(record));
+}
+
+export async function savePage(id, n, lines, extra = {}) {
+  try {
+    await tx('pages', 'readwrite', (pages) => pages.put({ key: pageKey(id, n), lines, ...extra }));
+  } catch (err) {
+    throw storageError(err);
+  }
+}
+
+export async function readPages(id, from, to) {
+  const d = await db();
+  return reqP(d.transaction('pages').objectStore('pages').getAll(IDBKeyRange.bound(pageKey(id, from), pageKey(id, to))));
+}
+
+export function openPdf(data) {
+  return pdfjs.getDocument({ data, isEvalSupported: false, disableFontFace: false, useSystemFonts: false });
+}
+
 // Text for one section, read page by page from IndexedDB.
 export async function loadSectionText(book, section) {
   const d = await db();
@@ -161,6 +182,10 @@ export function linesToText(lines, skip = new Set()) {
   const edges = new Set(edgeLines(lines));
   const clean = skip.size ? lines.filter((l, i) => !(edges.has(i) && skip.has(edgeKey(l.t)))) : lines;
   if (!clean.length) return '';
+  // OCR lines carry the engine's own paragraph starts (p); box heights there are glyph heights, not line pitch.
+  const ocr = clean.some((l) => 'p' in l);
+  const gaps = clean.slice(1).map((l, i) => Math.abs(l.y - clean[i].y)).filter((g) => g > 0).sort((a, b) => a - b);
+  const pitch = gaps.length ? gaps[Math.floor(gaps.length / 2)] : 0; // typical line-to-line distance
   const maxLen = Math.max(...clean.map((l) => l.t.length));
   let out = clean[0].t;
   for (let i = 1; i < clean.length; i++) {
@@ -170,7 +195,8 @@ export function linesToText(lines, skip = new Set()) {
     const bigGap = gap > Math.max(prev.h, line.h) * 1.75;
     const shortEnd = prev.t.length < maxLen * 0.7 && /[.!?:"”’]$/.test(prev.t);
     const sizeChange = Math.max(prev.h, line.h) / Math.min(prev.h, line.h) > 1.15; // heading ↔ body
-    if (bigGap || shortEnd || sizeChange) out += '\n\n' + line.t;
+    const breakHere = ocr ? (line.p || (pitch && gap > pitch * 1.5)) : (bigGap || shortEnd || sizeChange);
+    if (breakHere) out += '\n\n' + line.t;
     else if (/[a-z]-$/.test(out) && /^[a-z]/.test(line.t)) out = out.slice(0, -1) + line.t; // de-hyphenate
     else out += ' ' + line.t;
   }

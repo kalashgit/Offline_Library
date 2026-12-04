@@ -119,6 +119,12 @@ function localBookCard(book) {
   if (book.textStatus === 'OCR_REQUIRED') {
     badge.textContent = 'Scanned – OCR required';
     badge.classList.add('warn');
+  } else if (book.textStatus === 'OCR_IN_PROGRESS') {
+    badge.textContent = `OCR paused · ${book.ocrDone || 0}/${book.pageCount} pages`;
+    badge.classList.add('warn');
+  } else if (book.textStatus === 'OCR_COMPLETED') {
+    badge.textContent = 'On this device · OCR';
+    badge.classList.add('ready');
   } else {
     badge.textContent = 'On this device';
     badge.classList.add('ready');
@@ -157,7 +163,7 @@ $('importInput').addEventListener('change', async (e) => {
     state.imports = await listImports();
     renderShelf();
     $('importLabel').textContent = record.textStatus === 'OCR_REQUIRED'
-      ? `Imported “${record.title}”, but it has no text layer (scanned). Reading aloud needs OCR first.`
+      ? `Imported “${record.title}”. It is scanned (no text layer) – open it and tap “Make readable” to run OCR on this device.`
       : `Imported “${record.title}” – ${record.pageCount} pages, ready to read and listen.`;
   } catch (err) {
     $('importLabel').textContent = err.name === 'AbortError' ? 'Import cancelled.' : 'Import failed: ' + err.message;
@@ -197,6 +203,67 @@ function showView(name) {
   if (name === 'library') $('viewTitle').textContent = 'Library';
 }
 
+// ---------------------------------------------------------------------------
+// OCR for scanned imports (runs on this device, resumable)
+
+let ocrAbort = null;
+
+function showOcrPanel(book) {
+  $('player').hidden = true;
+  $('chapterBar').hidden = true;
+  const done = book.ocrDone || 0;
+  const minutes = Math.max(1, Math.round(((book.pageCount - done) * 4) / 60));
+  $('readerText').innerHTML = `<h2></h2>
+    <p class="notice">This PDF is scanned – its pages are images, so there is no text to read aloud yet.
+      OCR can turn the pages into text right here on your device (nothing is uploaded).</p>
+    <p class="muted small" id="ocrInfo"></p>
+    <progress id="ocrProgress" max="1" value="0"></progress>
+    <div class="row"><button id="ocrStart" class="primary-btn" type="button"></button></div>
+    <p class="muted small">Keep the app open while it works. You can pause and continue later; finished pages are kept.</p>`;
+  $('readerText').querySelector('h2').textContent = book.title;
+  $('ocrInfo').textContent = done
+    ? `${done} of ${book.pageCount} pages done. About ${minutes} min left on a phone.`
+    : `${book.pageCount} pages · roughly ${minutes} min on a phone. First run downloads the OCR engine (~15 MB) once.`;
+  $('ocrProgress').value = done / book.pageCount;
+  $('ocrStart').textContent = done ? 'Continue making readable' : 'Make readable (OCR)';
+  $('ocrStart').addEventListener('click', () => (ocrAbort ? ocrAbort.abort() : startOcr(book)));
+}
+
+async function startOcr(book) {
+  const btn = $('ocrStart');
+  const info = $('ocrInfo');
+  ocrAbort = new AbortController();
+  btn.textContent = 'Pause';
+  try {
+    const { ocrInstalled, installOcr, runOcr } = await import('./ocr.js');
+    if (!(await ocrInstalled())) {
+      info.textContent = 'Downloading OCR engine (one time)…';
+      await installOcr((p) => { $('ocrProgress').value = p; });
+    }
+    const t0 = Date.now();
+    let first = book.ocrDone || 0;
+    const updated = await runOcr(book, {
+      signal: ocrAbort.signal,
+      onProgress: (n, total) => {
+        $('ocrProgress').value = n / total;
+        const per = n > first ? (Date.now() - t0) / (n - first) : 0;
+        const left = per ? Math.ceil(((total - n) * per) / 60000) : null;
+        info.textContent = `Reading page ${Math.min(n + 1, total)} of ${total}…${left !== null ? ` about ${left} min left` : ''}`;
+      },
+    });
+    state.imports = await listImports();
+    ocrAbort = null;
+    openBook(updated);
+  } catch (err) {
+    ocrAbort = null;
+    state.imports = await listImports().catch(() => state.imports);
+    const fresh = state.imports.find((b) => b.id === book.id) || book;
+    if (state.book?.id !== book.id) return;
+    showOcrPanel(fresh);
+    if (err.name !== 'AbortError') $('ocrInfo').textContent = 'OCR stopped: ' + err.message + (navigator.onLine ? '' : ' (the first run needs internet to download the OCR engine)');
+  }
+}
+
 async function openBook(book) {
   player.stop();
   state.book = book;
@@ -207,13 +274,8 @@ async function openBook(book) {
   $('chapterBar').hidden = false;
 
   if (local) {
-    if (book.textStatus === 'OCR_REQUIRED') {
-      $('player').hidden = true;
-      $('chapterBar').hidden = true;
-      $('readerText').innerHTML = `<h2></h2><p class="notice">This PDF has no text layer – it looks like a scanned book.
-        Text extraction (OCR) is required before it can be read here or read aloud.
-        You can still open the original PDF below.</p>`;
-      $('readerText').querySelector('h2').textContent = book.title;
+    if (book.textStatus === 'OCR_REQUIRED' || book.textStatus === 'OCR_IN_PROGRESS') {
+      showOcrPanel(book);
       prefs.set('lastBook', book.id);
       return;
     }
@@ -408,7 +470,7 @@ $('readerText').addEventListener('click', (e) => {
 // ---------------------------------------------------------------------------
 // Navigation
 
-$('backBtn').addEventListener('click', () => { player.stop(); state.book = null; showView('library'); renderShelf(); });
+$('backBtn').addEventListener('click', () => { ocrAbort?.abort(); player.stop(); state.book = null; showView('library'); renderShelf(); });
 
 // Local PDF tools
 $('openOriginal').addEventListener('click', async () => {

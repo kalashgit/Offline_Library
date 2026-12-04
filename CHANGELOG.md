@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-04 — On-device OCR for scanned PDFs (IMP-08)
+- Scanned imports show "Make readable (OCR)". Pages are rendered with pdf.js and recognized by tesseract.js (WASM) in a worker; nothing is uploaded.
+- One-time ~15 MB engine + English model download, then cached (`offline-library-ocr-v1`) and served offline by the service worker.
+- Resumable: each page is saved as it finishes; Pause/Continue; screen wake lock while running; time-left estimate.
+- OCR paragraphs use Tesseract's paragraph starts plus line-pitch gaps; header/footer removal applies to OCR text too.
+
 ## 2026-12-04 — Header/footer removal (IMP-07)
 - Pages are stored as text lines; lines repeated at the top/bottom of pages (digits normalized, e.g. "Page # of #") on ≥3 pages (and ≥2% of pages) are dropped when reading. Roman/arabic bare page numbers are dropped too.
 - Older imports (stored as plain text) still open unchanged.

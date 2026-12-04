@@ -42,7 +42,7 @@ This is the canonical implementation checklist. Keep tasks small and ordered. `[
 - [x] IMP-06 Persist local PDF reading position and validate offline reopen. (desktop Chromium; repeat on iPhone)
 
 - [x] IMP-07 Remove repeated running headers/footers and page numbers from extracted text.
-- [ ] IMP-08 On-device OCR for scanned PDFs (tesseract.js, resumable, per-page storage).
+- [x] IMP-08 On-device OCR for scanned PDFs (tesseract.js, resumable, per-page storage).
 - [ ] IMP-09 OCR on iPhone: speed, memory, screen-lock behaviour.
 
 ## BOOKS — 200-title research and ingestion

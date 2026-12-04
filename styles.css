@@ -110,3 +110,6 @@ progress { width: 100%; }
 .local-tools .danger { color: #b3261e; }
 .badge.warn { background: #fbe3c8; color: #7a4100; }
 .notice { padding: 12px 14px; border-radius: 12px; background: var(--line); font-family: -apple-system, system-ui, sans-serif; font-size: 16px; }
+
+.primary-btn { min-height: 48px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font-weight: 600; }
+#ocrProgress { width: 100%; margin: 6px 0 10px; }
