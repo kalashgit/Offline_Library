@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-04 — Header/footer removal (IMP-07)
+- Pages are stored as text lines; lines repeated at the top/bottom of pages (digits normalized, e.g. "Page # of #") on ≥3 pages (and ≥2% of pages) are dropped when reading. Roman/arabic bare page numbers are dropped too.
+- Older imports (stored as plain text) still open unchanged.
+
 ## 2026-12-04 — Personal PDF import (IMP-01..06)
 - "+ PDF" button opens the iOS Files picker; the PDF is stored in IndexedDB only (never uploaded).
 - Text extracted page-by-page with vendored pdf.js (bounded memory, progress, cancel); headings, paragraphs, page numbers and hyphenation cleaned up.

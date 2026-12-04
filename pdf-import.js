@@ -74,11 +74,12 @@ export async function deleteImport(id) {
 }
 
 // Text for one section, read page by page from IndexedDB.
-export async function loadSectionText(id, section) {
+export async function loadSectionText(book, section) {
   const d = await db();
   const store = d.transaction('pages').objectStore('pages');
-  const recs = await reqP(store.getAll(IDBKeyRange.bound(pageKey(id, section.startPage), pageKey(id, section.endPage))));
-  return joinPages(recs.map((r) => r.text));
+  const recs = await reqP(store.getAll(IDBKeyRange.bound(pageKey(book.id, section.startPage), pageKey(book.id, section.endPage))));
+  const skip = new Set(book.boilerplate || []);
+  return joinPages(recs.map((r) => (r.lines ? linesToText(r.lines, skip) : r.text || '')));
 }
 
 // ---------------------------------------------------------------------------
@@ -99,8 +100,10 @@ function joinPages(pages) {
   return out;
 }
 
-// Turn pdf.js text items into paragraphs separated by blank lines.
-export function pageToText(content) {
+const PAGE_NUMBER = /^(page\s*)?([0-9]{1,4}|[ivxlcdm]{1,7})$/i;
+
+// pdf.js text items → visual lines [{ t, y, h }] (top to bottom).
+export function extractLines(content) {
   const lines = [];
   let cur = null;
   for (const item of content.items) {
@@ -108,31 +111,75 @@ export function pageToText(content) {
     const y = item.transform[5];
     const h = Math.abs(item.transform[3]) || item.height || 10;
     if (!cur || Math.abs(cur.y - y) > h * 0.5) {
-      cur = { y, h, text: '' };
+      cur = { y, h, t: '' };
       lines.push(cur);
     }
-    cur.text += item.str;
+    cur.t += item.str;
     if (item.hasEOL) cur = null;
   }
-  const clean = lines
-    .map((l) => ({ ...l, text: l.text.replace(/\s+/g, ' ').trim() }))
-    .filter((l) => l.text && !/^(page\s*)?\d{1,4}$/i.test(l.text)); // drop bare page numbers
-  if (!clean.length) return '';
+  return lines
+    .map((l) => ({ t: l.t.replace(/\s+/g, ' ').trim(), y: Math.round(l.y * 10) / 10, h: Math.round(l.h * 10) / 10 }))
+    .filter((l) => l.t && !PAGE_NUMBER.test(l.t));
+}
 
-  const maxLen = Math.max(...clean.map((l) => l.text.length));
-  let out = clean[0].text;
+// Normalized form used to spot running headers/footers ("Chapter 3 · 41" ≈ "Chapter 4 · 57").
+export function edgeKey(text) {
+  return text.toLowerCase().replace(/[0-9]+/g, '#').replace(/[^a-z#]+/g, ' ').trim();
+}
+
+const EDGE_LINES = 2; // lines checked at the top and at the bottom of each page
+
+function edgeLines(lines) {
+  if (lines.length <= EDGE_LINES * 2) return lines.map((l, i) => i);
+  const idx = [];
+  for (let i = 0; i < EDGE_LINES; i++) idx.push(i, lines.length - 1 - i);
+  return idx;
+}
+
+// Count edge-line keys of one page into the running tally.
+export function tallyEdges(lines, tally) {
+  const seen = new Set();
+  for (const i of edgeLines(lines)) {
+    const t = lines[i].t;
+    if (t.length > 90) continue;
+    const k = edgeKey(t);
+    if (k.replace(/[# ]/g, '').length < 3 || seen.has(k)) continue;
+    seen.add(k);
+    tally.set(k, (tally.get(k) || 0) + 1);
+  }
+}
+
+// Keys repeated at page edges on enough pages are headers/footers.
+export function pickBoilerplate(tally, pageCount) {
+  if (pageCount < 4) return [];
+  const min = Math.max(3, Math.ceil(pageCount * 0.02));
+  return [...tally].filter(([, n]) => n >= min).map(([k]) => k);
+}
+
+// Lines → paragraphs separated by blank lines, skipping header/footer lines.
+export function linesToText(lines, skip = new Set()) {
+  const edges = new Set(edgeLines(lines));
+  const clean = skip.size ? lines.filter((l, i) => !(edges.has(i) && skip.has(edgeKey(l.t)))) : lines;
+  if (!clean.length) return '';
+  const maxLen = Math.max(...clean.map((l) => l.t.length));
+  let out = clean[0].t;
   for (let i = 1; i < clean.length; i++) {
     const prev = clean[i - 1];
     const line = clean[i];
     const gap = Math.abs(prev.y - line.y);
     const bigGap = gap > Math.max(prev.h, line.h) * 1.75;
-    const shortEnd = prev.text.length < maxLen * 0.7 && /[.!?:"”’]$/.test(prev.text);
+    const shortEnd = prev.t.length < maxLen * 0.7 && /[.!?:"”’]$/.test(prev.t);
     const sizeChange = Math.max(prev.h, line.h) / Math.min(prev.h, line.h) > 1.15; // heading ↔ body
-    if (bigGap || shortEnd || sizeChange) out += '\n\n' + line.text;
-    else if (/[a-z]-$/.test(out) && /^[a-z]/.test(line.text)) out = out.slice(0, -1) + line.text; // de-hyphenate
-    else out += ' ' + line.text;
+    if (bigGap || shortEnd || sizeChange) out += '\n\n' + line.t;
+    else if (/[a-z]-$/.test(out) && /^[a-z]/.test(line.t)) out = out.slice(0, -1) + line.t; // de-hyphenate
+    else out += ' ' + line.t;
   }
   return out;
+}
+
+// Kept for callers that want a single page as text.
+export function pageToText(content) {
+  return linesToText(extractLines(content));
 }
 
 async function outlineSections(doc, pageCount) {
@@ -202,15 +249,18 @@ export async function importPdf(file, { onProgress = () => {}, signal } = {}) {
     const pageCount = doc.numPages;
     let totalChars = 0;
     let textPages = 0;
+    const tally = new Map();
     for (let n = 1; n <= pageCount; n++) {
       if (signal?.aborted) throw new DOMException('Import cancelled', 'AbortError');
       const page = await doc.getPage(n);
       const content = await page.getTextContent();
-      const text = pageToText(content);
+      const lines = extractLines(content);
       page.cleanup();
-      totalChars += text.length;
-      if (text.length >= MIN_CHARS_PER_PAGE) textPages++;
-      await tx('pages', 'readwrite', (pages) => pages.put({ key: pageKey(id, n), text }));
+      const chars = lines.reduce((a, l) => a + l.t.length, 0);
+      totalChars += chars;
+      if (chars >= MIN_CHARS_PER_PAGE) textPages++;
+      tallyEdges(lines, tally);
+      await tx('pages', 'readwrite', (pages) => pages.put({ key: pageKey(id, n), lines }));
       onProgress(n, pageCount);
     }
 
@@ -235,6 +285,7 @@ export async function importPdf(file, { onProgress = () => {}, signal } = {}) {
       textPages,
       textStatus: scanned ? 'OCR_REQUIRED' : 'TEXT_EXTRACTED',
       sections,
+      boilerplate: scanned ? [] : pickBoilerplate(tally, pageCount),
       addedAt: Date.now(),
     };
     await tx('books', 'readwrite', (books) => books.put(record));

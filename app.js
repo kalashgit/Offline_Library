@@ -221,7 +221,7 @@ async function openBook(book) {
       chapters: book.sections.map((s, i) => ({
         chapterId: 's' + i,
         title: s.title,
-        load: () => loadSectionText(book.id, s),
+        load: () => loadSectionText(book, s),
       })),
     };
   } else {
