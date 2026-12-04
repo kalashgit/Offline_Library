@@ -43,7 +43,7 @@ This is the canonical implementation checklist. Keep tasks small and ordered. `[
 
 ## BOOKS — 200-title research and ingestion
 
-- [ ] BOOK-01 Research Batch B01 (10 titles: first 10 in priority reading order).
+- [x] BOOK-01 Research Batch B01 (10 titles: first 10 in priority reading order).
 - [ ] BOOK-02 Research Batch B02 (remaining 2 priority titles + next 8 by source rank).
 - [ ] BOOK-03 Research Batch B03.
 - [ ] BOOK-04 Research Batch B04.
