@@ -1,6 +1,6 @@
 // Service worker: app-shell precache + offline serving of saved books and
 // the installed Piper voice. Bump SHELL_VERSION whenever shell files change.
-const SHELL_VERSION = 'v1';
+const SHELL_VERSION = 'v2';
 const SHELL_CACHE = `offline-library-shell-${SHELL_VERSION}`;
 const KEEP = new Set([SHELL_CACHE, 'offline-library-books-v1', 'offline-library-tts-v1']);
 
@@ -11,6 +11,9 @@ const SHELL_FILES = [
   './app.js',
   './tts.js',
   './piper-worker.js',
+  './pdf-import.js',
+  './vendor/pdfjs/pdf.min.mjs',
+  './vendor/pdfjs/pdf.worker.min.mjs',
   './manifest.webmanifest',
   './icons/icon.svg',
   './icons/icon-180.png',

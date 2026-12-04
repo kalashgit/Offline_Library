@@ -2,6 +2,9 @@
 import {
   segmentText, ReadAlongPlayer, PiperEngine, WebSpeechEngine, PIPER_VOICES,
 } from './tts.js';
+import {
+  importPdf, listImports, loadSectionText, deleteImport, getPdfBlob,
+} from './pdf-import.js';
 
 const $ = (id) => document.getElementById(id);
 const BOOKS_CACHE = 'offline-library-books-v1';
@@ -19,7 +22,8 @@ const prefs = {
 
 const state = {
   catalog: [],
-  book: null,       // manifest entry
+  imports: [],      // personal PDFs stored in IndexedDB
+  book: null,       // manifest entry or local import record
   meta: null,       // book meta.json
   chapterIndex: 0,
   segments: [],     // [{ id, text, el }]
@@ -53,21 +57,35 @@ async function isBookOffline(book) {
 
 async function loadCatalog() {
   try {
+    state.imports = await listImports();
+  } catch {
+    state.imports = [];
+  }
+  try {
     const manifest = await fetchJSON('./library/manifest.json');
     state.catalog = manifest.books;
-    renderShelf();
   } catch (err) {
-    $('libraryStatus').textContent = 'Could not load the library. ' + (navigator.onLine ? '' : 'You are offline and the catalog is not saved yet.');
+    state.catalog = [];
+    if (!state.imports.length) {
+      $('libraryStatus').textContent = 'Could not load the library. ' + (navigator.onLine ? '' : 'You are offline and the catalog is not saved yet.');
+      return;
+    }
   }
+  renderShelf();
+}
+
+function allBooks() {
+  return [...state.imports, ...state.catalog];
 }
 
 async function renderShelf() {
   const q = $('search').value.trim().toLowerCase();
-  const books = state.catalog.filter((b) => !q || (b.title + ' ' + b.author).toLowerCase().includes(q));
-  $('libraryStatus').textContent = books.length ? '' : (q ? 'No matching books.' : 'No books yet.');
+  const books = allBooks().filter((b) => !q || (b.title + ' ' + b.author).toLowerCase().includes(q));
+  $('libraryStatus').textContent = books.length ? '' : (q ? 'No matching books.' : 'No books yet. Import a PDF to start.');
   const shelf = $('shelf');
   shelf.replaceChildren();
   for (const book of books) {
+    if (book.source === 'local') { shelf.append(localBookCard(book)); continue; }
     const li = document.createElement('li');
     const btn = document.createElement('button');
     btn.className = 'book';
@@ -86,6 +104,74 @@ async function renderShelf() {
     shelf.append(li);
   }
 }
+
+function localBookCard(book) {
+  const li = document.createElement('li');
+  const btn = document.createElement('button');
+  btn.className = 'book';
+  btn.innerHTML = `
+    <span class="cover" style="background:#5b4a7a">PDF</span>
+    <span><span class="book-title"></span><br><span class="book-meta"></span><br>
+    <span class="badge"></span></span>`;
+  btn.querySelector('.book-title').textContent = book.title;
+  btn.querySelector('.book-meta').textContent = `${book.author} · ${book.pageCount} pages`;
+  const badge = btn.querySelector('.badge');
+  if (book.textStatus === 'OCR_REQUIRED') {
+    badge.textContent = 'Scanned – OCR required';
+    badge.classList.add('warn');
+  } else {
+    badge.textContent = 'On this device';
+    badge.classList.add('ready');
+  }
+  btn.addEventListener('click', () => openBook(book));
+  li.append(btn);
+  return li;
+}
+
+// ---------------------------------------------------------------------------
+// Personal PDF import (stays in IndexedDB on this device)
+
+let importAbort = null;
+
+$('importInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const bar = $('importProgress');
+  $('importBox').hidden = false;
+  bar.hidden = false;
+  bar.value = 0;
+  $('cancelImport').textContent = 'Cancel';
+  $('importLabel').textContent = `Importing “${file.name}”…`;
+  $('importInput').disabled = true;
+  importAbort = new AbortController();
+  try {
+    if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
+    const record = await importPdf(file, {
+      signal: importAbort.signal,
+      onProgress: (done, total) => {
+        bar.value = done / total;
+        $('importLabel').textContent = `Extracting text… page ${done} of ${total}`;
+      },
+    });
+    state.imports = await listImports();
+    renderShelf();
+    $('importLabel').textContent = record.textStatus === 'OCR_REQUIRED'
+      ? `Imported “${record.title}”, but it has no text layer (scanned). Reading aloud needs OCR first.`
+      : `Imported “${record.title}” – ${record.pageCount} pages, ready to read and listen.`;
+  } catch (err) {
+    $('importLabel').textContent = err.name === 'AbortError' ? 'Import cancelled.' : 'Import failed: ' + err.message;
+  } finally {
+    importAbort = null;
+    bar.hidden = true;
+    $('importInput').disabled = false;
+    $('cancelImport').textContent = 'Dismiss';
+  }
+});
+$('cancelImport').addEventListener('click', () => {
+  if (importAbort) importAbort.abort();
+  else $('importBox').hidden = true;
+});
 
 // Deliberate per-book offline save: metadata + every chapter, or nothing.
 async function saveBookOffline(book, meta) {
@@ -116,19 +202,54 @@ async function openBook(book) {
   state.book = book;
   $('viewTitle').textContent = book.title;
   showView('reader');
-  try {
-    state.meta = await fetchJSON(book.path + 'meta.json');
-  } catch {
-    $('readerText').textContent = 'This book is not available offline yet. Connect once and open it to save it.';
-    return;
+  const local = book.source === 'local';
+  $('localTools').hidden = !local;
+  $('chapterBar').hidden = false;
+
+  if (local) {
+    if (book.textStatus === 'OCR_REQUIRED') {
+      $('player').hidden = true;
+      $('chapterBar').hidden = true;
+      $('readerText').innerHTML = `<h2></h2><p class="notice">This PDF has no text layer – it looks like a scanned book.
+        Text extraction (OCR) is required before it can be read here or read aloud.
+        You can still open the original PDF below.</p>`;
+      $('readerText').querySelector('h2').textContent = book.title;
+      prefs.set('lastBook', book.id);
+      return;
+    }
+    state.meta = {
+      chapters: book.sections.map((s, i) => ({
+        chapterId: 's' + i,
+        title: s.title,
+        load: () => loadSectionText(book.id, s),
+      })),
+    };
+  } else {
+    try {
+      const meta = await fetchJSON(book.path + 'meta.json');
+      state.meta = {
+        ...meta,
+        chapters: meta.chapters.map((c) => ({
+          ...c,
+          load: async () => {
+            const res = await fetch(c.textPath);
+            if (!res.ok) throw new Error(res.status);
+            return res.text();
+          },
+        })),
+      };
+    } catch {
+      $('readerText').textContent = 'This book is not available offline yet. Connect once and open it to save it.';
+      return;
+    }
   }
   const sel = $('chapterSelect');
   sel.replaceChildren(...state.meta.chapters.map((c, i) => new Option(c.title, i)));
   const pos = prefs.get('pos.' + book.id, { chapter: 0, segment: 0 });
   await openChapter(pos.chapter, pos.segment);
   prefs.set('lastBook', book.id);
-  // Save offline in the background (complete package or nothing).
-  if ('caches' in self) saveBookOffline(book, state.meta).catch(() => {});
+  // Curated books: save offline in the background (complete package or nothing).
+  if (!local && 'caches' in self) saveBookOffline(book, state.meta).catch(() => {});
 }
 
 async function openChapter(index, segmentIndex = 0) {
@@ -144,9 +265,7 @@ async function openChapter(index, segmentIndex = 0) {
   article.textContent = 'Loading…';
   let text;
   try {
-    const res = await fetch(ch.textPath);
-    if (!res.ok) throw new Error();
-    text = await res.text();
+    text = await ch.load();
   } catch {
     article.textContent = 'This chapter could not be loaded. It may not be saved for offline use.';
     return;
@@ -170,6 +289,12 @@ async function openChapter(index, segmentIndex = 0) {
       p.append(span, k < sentences.length - 1 ? ' ' : '');
       state.segments.push({ id: `${ch.chapterId}-s${state.segments.length}`, text: s, el: span });
     });
+    frag.append(p);
+  }
+  if (!state.segments.length) {
+    const p = document.createElement('p');
+    p.className = 'notice';
+    p.textContent = 'No readable text on these pages (they may be images). Try the next section.';
     frag.append(p);
   }
   article.replaceChildren(frag);
@@ -284,6 +409,26 @@ $('readerText').addEventListener('click', (e) => {
 // Navigation
 
 $('backBtn').addEventListener('click', () => { player.stop(); state.book = null; showView('library'); renderShelf(); });
+
+// Local PDF tools
+$('openOriginal').addEventListener('click', async () => {
+  const blob = await getPdfBlob(state.book.id);
+  if (!blob) return;
+  const url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+  window.open(url, '_blank') || (location.href = url);
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+});
+$('deleteLocal').addEventListener('click', async () => {
+  const book = state.book;
+  if (!confirm(`Delete “${book.title}” from this device? The PDF and its extracted text will be removed.`)) return;
+  player.stop();
+  await deleteImport(book.id);
+  localStorage.removeItem('ol.pos.' + book.id);
+  state.imports = await listImports();
+  state.book = null;
+  showView('library');
+  renderShelf();
+});
 $('search').addEventListener('input', renderShelf);
 $('chapterSelect').addEventListener('change', (e) => openChapter(Number(e.target.value)));
 $('prevChapter').addEventListener('click', () => openChapter(state.chapterIndex - 1));
@@ -408,7 +553,7 @@ async function boot() {
   await selectEngine(state.engineKind);
   await loadCatalog();
   const last = prefs.get('lastBook', null);
-  const book = state.catalog.find((b) => b.id === last);
+  const book = allBooks().find((b) => b.id === last);
   if (book && location.hash === '#resume') openBook(book);
 
   if ('serviceWorker' in navigator) {

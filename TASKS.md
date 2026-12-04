@@ -34,12 +34,12 @@ This is the canonical implementation checklist. Keep tasks small and ordered. `[
 
 ## IMPORT — User-owned local PDFs
 
-- [ ] IMP-01 Add PDF file picker using the iOS Files interface.
-- [ ] IMP-02 Store PDF blobs and metadata in IndexedDB only.
-- [ ] IMP-03 Validate PDF reader/rendering approach on iPhone.
-- [ ] IMP-04 Extract text from digital PDFs in a bounded-memory way.
-- [ ] IMP-05 Show an explicit OCR-required state for scanned/image-only PDFs.
-- [ ] IMP-06 Persist local PDF reading position and validate offline reopen.
+- [x] IMP-01 Add PDF file picker using the iOS Files interface.
+- [x] IMP-02 Store PDF blobs and metadata in IndexedDB only.
+- [ ] IMP-03 Validate PDF reader/rendering approach on iPhone. (Approach: reflowed extracted text + "Original PDF" opens the stored file in the native viewer; desktop-tested, iPhone pending)
+- [x] IMP-04 Extract text from digital PDFs in a bounded-memory way.
+- [x] IMP-05 Show an explicit OCR-required state for scanned/image-only PDFs.
+- [x] IMP-06 Persist local PDF reading position and validate offline reopen. (desktop Chromium; repeat on iPhone)
 
 ## BOOKS — 200-title research and ingestion
 

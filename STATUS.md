@@ -10,6 +10,7 @@
 - Static PWA implemented: shelf, search, reader, chapters, theme/text size, saved position, service worker, per-book offline save.
 - Offline read-along implemented with **Piper** (open-source neural TTS, on-device WASM) as primary engine and device `speechSynthesis` as secondary. Sentence highlight + auto-scroll, play/pause/stop, prev/next, 0.75–2×, auto-continue to next chapter.
 - Verified in headless Chromium: voice install, synthesis (~4× real time, `en_US-amy-low`), highlight progression, resume, and full offline reload. **Not yet run on an iPhone.**
+- Personal PDF import implemented (IndexedDB only, pdf.js text extraction, chapter detection from outline, OCR-required state). Verified in headless Chromium: import, sections, read-along, offline resume, delete, zero upload requests.
 - Batch B01 researched: 9 purchase-required, 1 author free-download lead (Work the System – verify on device, personal import only).
 
 ## Completion metrics
@@ -23,7 +24,7 @@
 | App implementation | APP-01..07 done |
 | Desktop TTS + offline tests | Pass |
 | iOS offline TTS tests | Not run |
-| PDF import | Not started |
+| PDF import | IMP-01,02,04,05,06 done (desktop); IMP-03 iPhone pending |
 
 ## Current blockers / risks
 
@@ -34,5 +35,5 @@
 ## Next action
 
 1. On iPhone: open the deployed Pages URL in Safari → Settings ⚙︎ → Install voice → Add to Home Screen → Airplane Mode → play sample book. Record results in ADR-001 (TTS-01..03, TTS-05).
-2. Then IMP-01..06 (local PDF import) so purchased/borrowed books can be read aloud.
+2. On iPhone: import a text PDF from Files, play it, close the app, reopen in Airplane Mode (IMP-03, IMP-06).
 3. Continue BOOK-02 research in parallel.

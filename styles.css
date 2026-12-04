@@ -96,3 +96,17 @@ fieldset { border: 1px solid var(--line); border-radius: 12px; display: grid; ga
 .sub { padding-left: 28px; display: grid; gap: 8px; }
 .row { display: flex; gap: 8px; }
 progress { width: 100%; }
+
+.lib-actions { display: flex; gap: 8px; }
+.lib-actions #search { flex: 1; min-width: 0; }
+.import-btn {
+  flex: none; display: inline-flex; align-items: center; min-height: 48px; padding: 0 16px;
+  border-radius: 12px; background: var(--accent); color: #fff; font-weight: 600; cursor: pointer;
+}
+.import-box { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); display: grid; gap: 8px; }
+.import-box p { margin: 0; }
+.import-box button, .local-tools button { min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); padding: 0 14px; }
+.local-tools { display: flex; gap: 8px; margin-bottom: 8px; }
+.local-tools .danger { color: #b3261e; }
+.badge.warn { background: #fbe3c8; color: #7a4100; }
+.notice { padding: 12px 14px; border-radius: 12px; background: var(--line); font-family: -apple-system, system-ui, sans-serif; font-size: 16px; }

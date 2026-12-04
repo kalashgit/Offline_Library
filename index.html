@@ -24,14 +24,29 @@
   <main>
     <!-- Library shelf -->
     <section id="libraryView" class="view">
-      <input id="search" type="search" placeholder="Search title or author" autocomplete="off" aria-label="Search books">
+      <div class="lib-actions">
+        <input id="search" type="search" placeholder="Search title or author" autocomplete="off" aria-label="Search books">
+        <label id="importBtn" class="import-btn">＋ PDF
+          <input id="importInput" type="file" accept="application/pdf,.pdf" hidden>
+        </label>
+      </div>
+      <div id="importBox" class="import-box" hidden>
+        <p id="importLabel" role="status"></p>
+        <progress id="importProgress" max="1" value="0"></progress>
+        <button id="cancelImport" type="button">Cancel</button>
+      </div>
+      <p class="muted small">Imported PDFs stay on this device only – they are never uploaded.</p>
       <p id="libraryStatus" class="muted" role="status"></p>
       <ul id="shelf" class="shelf"></ul>
     </section>
 
     <!-- Reader -->
     <section id="readerView" class="view" hidden>
-      <div class="chapter-bar">
+      <div id="localTools" class="local-tools" hidden>
+        <button id="openOriginal" type="button">Original PDF</button>
+        <button id="deleteLocal" type="button" class="danger">Delete from device</button>
+      </div>
+      <div id="chapterBar" class="chapter-bar">
         <button id="prevChapter" class="icon-btn" aria-label="Previous chapter">‹</button>
         <select id="chapterSelect" aria-label="Chapter"></select>
         <button id="nextChapter" class="icon-btn" aria-label="Next chapter">›</button>

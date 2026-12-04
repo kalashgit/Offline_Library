@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-04 — Personal PDF import (IMP-01..06)
+- "+ PDF" button opens the iOS Files picker; the PDF is stored in IndexedDB only (never uploaded).
+- Text extracted page-by-page with vendored pdf.js (bounded memory, progress, cancel); headings, paragraphs, page numbers and hyphenation cleaned up.
+- Sections come from the PDF's own outline (chapters) when present, otherwise 10-page sections.
+- Imported books get the same reader + Piper read-along + saved position, and work offline.
+- Scanned/image-only PDFs are detected and shown as "OCR required" instead of failing silently.
+- "Original PDF" opens the stored file; "Delete from device" removes PDF, text and position.
+
 ## 2026-12-04 — App + offline neural TTS
 - BOOK-01: researched Batch B01. 9/10 purchase-required (no official free full text); Work the System recorded as an author free-download lead (personal import only).
 - Added the static PWA: library shelf + search, reader with chapter navigation, theme/text size, saved position (APP-01..03).
