@@ -1,107 +1,81 @@
-# 200-Book Research & Ingestion Pipeline
+# 200-Book Ingestion Pipeline
 
-## Source inventory
+## Objective
 
-The source CSV contains 200 records:
-- 50 Business Systems & Management
-- 50 Optimization & Operational Excellence
-- 50 Business Strategy & Competitive Advantage
-- 50 Marketing, Sales & Growth
-
-All 200 records have a title, author and category. The supplied 12-title priority reading order is retained as the first 12 items in the research queue. The remaining records follow original source rank. The queue is divided into 20 batches of 10.
+Research and prepare the 200 business books in the catalogue in repeatable batches of ten. The goal is the most relevant, official, exact-edition PDF available for each title, plus a clean text package suitable for reading and offline synchronized TTS.
 
 ## Batch order
 
-- B01: Priority Reading Order 1–10.
-- B02: Priority Reading Order 11–12, then the next 8 titles by original source rank.
-- B03–B20: Continue by original source rank, skipping any title already placed in an earlier priority batch.
-- Work on one batch at a time. Finish source/right checks for the batch before downloading or processing book files.
+- Source of truth: `catalog/source/business-books-200.csv`
+- Batch files: `catalog/batches/B01.csv` through `B20.csv`
+- Process in ascending batch order.
+- Complete and QA all ten rows before closing a batch.
+- B01 begins with the ten highest-priority titles. B02 contains priority positions 11–12 and then continues in original rank order.
 
-## Source verification workflow
+## Source hierarchy
 
-For each title:
+1. Official publisher book page or publisher-hosted PDF.
+2. Author's official website or author-authorized repository.
+3. University, institutional or recognized open-access repository with clear provenance and rights.
+4. Public-domain collection or other source with verifiable legal status.
+5. Other sources only as discovery leads; do not treat mirrors as authoritative final sources without provenance and rights evidence.
 
-1. **Resolve identity.** Confirm exact title, author(s), edition, publisher and year. Record ISBN or another identifier when available.
-2. **Find the official source.** Search the publisher's and author's own pages first. Next check official university, institutional and open-access repositories.
-3. **Classify access.** Distinguish full downloadable PDF/EPUB, full read-online access, preview/sample, purchase-only, public-domain edition, and third-party mirror.
-4. **Verify rights.** Record the licence or explicit permission that allows the intended use. A visible PDF link alone is not rights evidence. Record whether the package may be copied, modified, transformed into text/audio, and redistributed.
-5. **Choose the closest legitimate result.** Exact edition is preferred. A different edition must be labelled. A related book is never silently substituted.
-6. **Record evidence.** Add source URL, direct file URL, rights evidence URL, access type, date checked, edition, notes and next action to the corresponding `catalog/batches/Bxx.csv` file.
-7. **Download only after the rights gate.** Respect site terms and technical restrictions. Do not use DRM circumvention, paywall bypass, authentication workarounds, or unauthorized mirrors.
-8. **Process.** Inspect the PDF, extract clean text, identify chapters, normalize headings, remove headers/footers/page numbers and repair hyphenated line breaks.
-9. **OCR if needed.** Scanned/image-only PDFs require OCR. OCR must be local or an explicit upstream preparation step; do not introduce a cloud OCR dependency.
-10. **QA.** Compare extracted text with the source, verify chapter ordering, inspect sample pages, count pages/characters and check encoding. Add an SHA-256 checksum for processed source artifacts where practical.
-11. **TTS preparation.** Segment clean text into stable sentences/paragraphs. Add audio only when licensed; include timing metadata for synchronized recorded playback.
-12. **Promote to runtime.** Only after legal, processing, and QA gates pass, create `library/books/<book-id>/` and add the book to `library/manifest.json`.
+## Separate these questions
 
-## Status vocabulary
+For every title, record separately:
 
-`Research Status`
-- `NOT_STARTED`
-- `IN_PROGRESS`
-- `SOURCE_FOUND`
-- `VERIFIED`
-- `BLOCKED`
-- `NOT_FOUND`
+- Is this the exact title and edition?
+- Is the source official/authoritative?
+- Is the PDF a complete book?
+- Is it freely accessible or downloadable?
+- Is it legally permitted to redistribute and include in this repository/deployment?
+- Is the PDF text-extractable or does it require OCR?
 
-`Rights Status`
-- `UNVERIFIED`
-- `OPEN_LICENSE`
-- `PUBLIC_DOMAIN_VERIFIED`
-- `EXPLICIT_PERMISSION`
-- `PERSONAL_IMPORT_ONLY`
-- `RIGHTS_UNRESOLVED`
-- `NOT_REUSABLE`
+Free access is not a licence. Official hosting is not automatically redistribution permission. A user may be allowed to download a book for personal use without being allowed to re-host it in a repository or public PWA.
 
-`Access Type`
-- `OFFICIAL_FREE_DOWNLOAD`
-- `OPEN_ACCESS`
-- `PUBLIC_DOMAIN`
-- `FREE_READ_ONLY`
-- `PURCHASE_REQUIRED`
-- `THIRD_PARTY_ONLY`
-- `NOT_FOUND`
-- `UNVERIFIED`
+## Allowed package outcomes
 
-`Match Type`
-- `EXACT_EDITION`
-- `ALTERNATE_EDITION`
-- `RELATED_WORK`
-- `NO_MATCH`
-- `UNVERIFIED`
+- `RIGHTS_CLEARED_PACKAGE`: full PDF may be redistributed; evidence recorded; file passed integrity and text QA.
+- `FREE_DOWNLOAD_RIGHTS_UNCLEAR`: official free download exists but redistribution rights are not established; record source link only, do not commit PDF.
+- `FREE_READ_ONLY`: official free full-text reading is available but no redistributable PDF package is authorized.
+- `PREVIEW_ONLY`: sample/excerpt/limited preview only.
+- `PURCHASE_REQUIRED`: legitimate full copy requires purchase or subscription.
+- `NOT_FOUND`: no legitimate source located after reasonable search.
+- `RIGHTS_UNRESOLVED`: provenance or legal basis cannot be verified.
 
-`Download Status`
-- `NOT_STARTED`
-- `LINK_VERIFIED`
-- `DOWNLOADED_AFTER_RIGHTS_CHECK`
-- `DOWNLOAD_BLOCKED`
+Do not turn a free-download status into a redistribution claim.
 
-`Text Status`
-- `NOT_STARTED`
-- `TEXT_EXTRACTED`
-- `OCR_REQUIRED`
-- `OCR_COMPLETED`
-- `CHUNKED`
-- `QA_PASSED`
-- `QA_FAILED`
+## Per-title evidence fields
 
-`Package Status`
-- `NOT_STARTED`
-- `READY_FOR_REVIEW`
-- `IN_LIBRARY`
-- `EXCLUDED`
+Use the existing batch CSV fields. At minimum, populate:
 
-## Research batch output
+- preferred exact edition, publication year, publisher
+- official source page URL
+- direct PDF URL, if officially offered
+- access type
+- redistribution licence/permission evidence URL and concise terms
+- last verified UTC date
+- exact/close/related match status
+- PDF integrity, page count, language, text extraction/OCR status
+- download and package status
+- short notes on unresolved issues
 
-At the end of each batch:
-- Update every row in that batch.
-- Provide the exact best official source for each title where available.
-- Separate “free to read”, “free to download”, and “allowed to redistribute”.
-- State unresolved rights clearly.
-- Summarize exact-edition matches, alternate editions, previews only, purchase required, not found, and rights unresolved.
-- Do not commit book files during the initial source-discovery pass.
+## Packaging rules
 
-## Promotion rule
+Only put an authorized full PDF in `library/books/<book-id>/source.pdf`. Add extracted text and metadata only after checking the rights basis for those materials as well. A package enters `library/manifest.json` only after source, rights, file integrity, extraction and QA checks pass.
 
-No book is added to the runtime catalog because a URL exists. It must pass:
-**Identity → Official source → Rights evidence → File verification → Text/audio processing → QA → Runtime manifest.**
+For free-but-rights-unclear books, preserve the official source URL in the catalogue so the user can obtain the book from the rightsholder. Do not mirror the file.
+
+## PDF and text quality
+
+- Verify that the file opens and is a complete book.
+- Record page count and language.
+- Extract text in reading order, retaining chapter headings and paragraph boundaries.
+- Identify scanned/image-only pages and mark OCR requirement.
+- Preserve tables, equations, footnotes and figures where practical; record extraction losses.
+- Never fabricate missing text or silently skip unreadable sections.
+- Use checksums to detect accidental file changes.
+
+## Batch completion gate
+
+A batch is complete only when all ten rows have a documented research outcome, sources and rights status; all permitted packages pass QA; the CSV and status ledger are updated; and a commit records the work.
