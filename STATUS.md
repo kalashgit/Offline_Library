@@ -7,33 +7,36 @@
 
 ## Current state
 
-- Static PWA implemented: shelf, search, reader, chapters, theme/text size, saved position, service worker, per-book offline save.
-- Offline read-along implemented with **Piper** (open-source neural TTS, on-device WASM) as primary engine and device `speechSynthesis` as secondary. Sentence highlight + auto-scroll, play/pause/stop, prev/next, 0.75–2×, auto-continue to next chapter.
-- Verified in headless Chromium: voice install, synthesis (~4× real time, `en_US-amy-low`), highlight progression, resume, and full offline reload. **Not yet run on an iPhone.**
-- Personal PDF import implemented (IndexedDB only, pdf.js text extraction, chapter detection from outline, OCR-required state). Verified in headless Chromium: import, sections, read-along, offline resume, delete, zero upload requests.
-- Batch B01 researched: 9 purchase-required, 1 author free-download lead (Work the System – verify on device, personal import only).
+- **App:** static PWA – shelf, search, reader, chapters, theme/text size, saved position, service worker, per-book offline save.
+- **TTS (ADR-003):** Piper open-source neural voice on-device (WASM); system voices secondary. Sentence highlight + auto-scroll, play/pause/stop, prev/next, 0.75–2×, auto-continue.
+- **Personal PDFs:** import from Files → IndexedDB only; text extraction (pdf.js), chapters from PDF outline, header/footer/page-number removal, OCR for scanned PDFs (tesseract.js, resumable).
+- **Tooling:** `tools/ingest_text.py` (rights-cleared text → package), `tools/validate_library.py`, CI workflow.
+- **Verified in headless Chromium:** voice install, synthesis (~4× real time), read-along, resume, full offline reload, PDF import, header removal, OCR pause/resume offline, zero upload requests. **Nothing has been run on an iPhone yet.**
+- **Catalog:** B01–B02 fully researched (20 titles). B03–B20 copyright-triaged (180 titles): 1 public-domain title (Scientific Advertising), 2 official-free leads, rest in copyright.
 
 ## Completion metrics
 
 | Area | State |
 |---|---:|
-| Supplied book records imported | 200 / 200 |
-| Research sources verified | 10 / 200 |
-| Titles with official free full text | 1 lead (unconfirmed) |
-| Real book packages ready | 0 |
-| App implementation | APP-01..07 done |
-| Desktop TTS + offline tests | Pass |
-| iOS offline TTS tests | Not run |
-| PDF import | IMP-01,02,04,05,06 done (desktop); IMP-03 iPhone pending |
+| Titles fully researched | 20 / 200 |
+| Titles copyright-triaged | 200 / 200 |
+| Public-domain titles (packageable) | 1 (Scientific Advertising) |
+| Official free full-text leads | 2 (Work the System, Reinventing Organizations) |
+| Real book packages in app | 0 (pilot blocked on network) |
+| App tasks APP-01..07 | Done |
+| PDF import IMP-01..08 | Done (desktop) |
+| iPhone acceptance | Not run |
+| Deployed URL | None yet (private repo – see docs/DEPLOY.md) |
 
-## Current blockers / risks
+## Blockers
 
-1. iPhone gate (TTS-01..03, APP-08) needs the real device: WASM SIMD needs iOS 16.4+; check memory with a 63 MB medium voice.
-2. Voice download comes from huggingface.co on first install; after that everything is offline.
-3. Most of the 200 titles are in copyright with no lawful free PDF. The route for them is buy/borrow → import a personal copy (IMP-01..06) — never committed to Git.
+1. **iPhone tests** – need the device: `docs/IPHONE_TEST_CHECKLIST.md`.
+2. **Hosting** – private repo cannot use free GitHub Pages: choose an option in `docs/DEPLOY.md`.
+3. **Pilot book text** – Project Gutenberg / Wikisource / Fadedpage are blocked by this environment's network policy.
+4. **Copyright** – 197/200 titles are in copyright with no redistributable copy; route = buy/borrow → personal import.
 
 ## Next action
 
-1. On iPhone: open the deployed Pages URL in Safari → Settings ⚙︎ → Install voice → Add to Home Screen → Airplane Mode → play sample book. Record results in ADR-001 (TTS-01..03, TTS-05).
-2. On iPhone: import a text PDF from Files, play it, close the app, reopen in Airplane Mode (IMP-03, IMP-06).
-3. Continue BOOK-02 research in parallel.
+1. Merge to `main`, deploy (docs/DEPLOY.md), run the iPhone checklist.
+2. Allow PD library hosts → run BOOK-21 pilot (Scientific Advertising) into the app.
+3. Continue per-title official-source searches B03 → B20.

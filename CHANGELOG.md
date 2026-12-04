@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-04 — Catalog triage, ingestion tools, CI, deploy docs
+- BOOK-02 researched (10/10 in copyright; legal free routes recorded).
+- Copyright triage for all remaining 180 titles; Scientific Advertising (1923) identified as public domain → ingestion pilot candidate.
+- `tools/ingest_text.py` (PD/open text → runtime package with provenance) and `tools/validate_library.py`; GitHub Actions `validate` workflow.
+- ADR-003 records Piper as the engine (merged owner's handoff brief from PR #5).
+- `docs/DEPLOY.md` (hosting options for a private repo) and `docs/IPHONE_TEST_CHECKLIST.md`.
+
 ## 2026-12-04 — On-device OCR for scanned PDFs (IMP-08)
 - Scanned imports show "Make readable (OCR)". Pages are rendered with pdf.js and recognized by tesseract.js (WASM) in a worker; nothing is uploaded.
 - One-time ~15 MB engine + English model download, then cached (`offline-library-ocr-v1`) and served offline by the service worker.

@@ -11,7 +11,8 @@ This is the canonical implementation checklist. Keep tasks small and ordered. `[
 - [x] SYS-05 Define content-rights, source-verification and storage rules.
 - [x] SYS-06 Define core offline read-along/TTS requirements and decision gate.
 - [x] SYS-07 Add strict runtime JSON schemas and an original two-chapter sample fixture.
-- [ ] SYS-08 Review and merge the project-system PR into `main`.
+- [x] SYS-08 Review and merge the project-system PR into `main`. (PR #1 merged)
+- [ ] SYS-09 Merge `claude/ecstatic-hawking-9pcex1` into `main` and choose hosting (docs/DEPLOY.md).
 
 ## TTS — Offline speech feasibility
 
@@ -49,25 +50,25 @@ This is the canonical implementation checklist. Keep tasks small and ordered. `[
 
 - [x] BOOK-01 Research Batch B01 (10 titles: first 10 in priority reading order).
 - [x] BOOK-02 Research Batch B02 (remaining 2 priority titles + next 8 by source rank).
-- [ ] BOOK-03 Research Batch B03.
-- [ ] BOOK-04 Research Batch B04.
-- [ ] BOOK-05 Research Batch B05.
-- [ ] BOOK-06 Research Batch B06.
-- [ ] BOOK-07 Research Batch B07.
-- [ ] BOOK-08 Research Batch B08.
-- [ ] BOOK-09 Research Batch B09.
-- [ ] BOOK-10 Research Batch B10.
-- [ ] BOOK-11 Research Batch B11.
-- [ ] BOOK-12 Research Batch B12.
-- [ ] BOOK-13 Research Batch B13.
-- [ ] BOOK-14 Research Batch B14.
-- [ ] BOOK-15 Research Batch B15.
-- [ ] BOOK-16 Research Batch B16.
-- [ ] BOOK-17 Research Batch B17.
-- [ ] BOOK-18 Research Batch B18.
-- [ ] BOOK-19 Research Batch B19.
-- [ ] BOOK-20 Research Batch B20.
-- [ ] BOOK-21 Process one rights-cleared title end-to-end as the ingestion pilot.
+- [ ] BOOK-03 Research Batch B03. (copyright triage done; official-source search pending)
+- [ ] BOOK-04 Research Batch B04. (copyright triage done; official-source search pending)
+- [ ] BOOK-05 Research Batch B05. (copyright triage done; official-source search pending)
+- [ ] BOOK-06 Research Batch B06. (copyright triage done; official-source search pending)
+- [ ] BOOK-07 Research Batch B07. (copyright triage done; official-source search pending)
+- [ ] BOOK-08 Research Batch B08. (copyright triage done; official-source search pending)
+- [ ] BOOK-09 Research Batch B09. (copyright triage done; official-source search pending)
+- [ ] BOOK-10 Research Batch B10. (copyright triage done; official-source search pending)
+- [ ] BOOK-11 Research Batch B11. (copyright triage done; official-source search pending)
+- [ ] BOOK-12 Research Batch B12. (copyright triage done; official-source search pending)
+- [ ] BOOK-13 Research Batch B13. (copyright triage done; official-source search pending)
+- [ ] BOOK-14 Research Batch B14. (copyright triage done; official-source search pending)
+- [ ] BOOK-15 Research Batch B15. (copyright triage done; official-source search pending)
+- [ ] BOOK-16 Research Batch B16. (copyright triage done; official-source search pending)
+- [ ] BOOK-17 Research Batch B17. (copyright triage done; official-source search pending)
+- [ ] BOOK-18 Research Batch B18. (copyright triage done; official-source search pending)
+- [ ] BOOK-19 Research Batch B19. (copyright triage done; official-source search pending)
+- [ ] BOOK-20 Research Batch B20. (copyright triage done; official-source search pending)
+- [ ] BOOK-21 Process one rights-cleared title end-to-end as the ingestion pilot. (Pilot: Scientific Advertising, 1923, public domain. Tools ready: tools/ingest_text.py + tools/validate_library.py. Blocked: PD text sources unreachable from the build environment.)
 - [ ] BOOK-22 Validate the pilot package on iPhone offline before scaling.
 
 ## Agent completion checklist
