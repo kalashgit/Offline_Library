@@ -1,6 +1,6 @@
 # ADR-001 — Offline Text-to-Speech and Read-Along
 
-**Status:** Decision gate open; offline TTS is a mandatory product requirement.  
+**Status:** Engine implemented (2026-12-04); iPhone Airplane Mode gate still open.  
 **Date:** 2026-12-03
 
 ## Context
@@ -56,3 +56,35 @@ Run on the actual iPhone and iOS version used by the user:
 7. Reopen and verify approximate resume position.
 
 **Pass condition:** the chosen voice actually speaks without network in the installed PWA, with text synchronization and stable controls. Otherwise choose a locally bundled engine or licensed recorded audio and repeat the same tests.
+
+## Update 2026-12-04 — Open-source bundled engine implemented
+
+**Primary engine: Piper** (open-source neural TTS, VITS/ONNX), running in the
+browser via ONNX Runtime Web (WASM, single-threaded) plus the piper-phonemize
+WASM build of espeak-ng. Both run in Web Workers. Speech speed is synthesized
+natively via Piper's `length_scale` (no pitch distortion).
+
+**Secondary engine:** device `speechSynthesis`, selectable in Settings, with
+`localService` shown per voice.
+
+Why Piper: permissive engine licence, small enough for a phone (~63 MB voice +
+~34 MB runtime, stored once in Cache Storage), faster than real time on CPU,
+and identical behaviour across browsers — removing the iOS Safari voice-list
+uncertainty described above. Kokoro-82M was considered (better quality) but
+needs ~90 MB+ and is markedly slower on phone CPUs.
+
+Storage/runtime facts:
+- Runtime files in `vendor/` (ORT 1.31.1, piper-tts-web 1.1.2) — see `vendor/THIRD_PARTY_NOTICES.md`.
+- Voice is fetched once on "Install voice" (same-origin `./voices/<id>.onnx` first, then
+  `huggingface.co/rhasspy/piper-voices`), cached in `offline-library-tts-v1`, and
+  `navigator.storage.persist()` is requested.
+- Book text is never sent anywhere; synthesis is local.
+
+Verified in headless Chromium (Linux, 2026-12-04) with `en_US-amy-low`:
+- 3.5 s of speech synthesized in 0.84 s (~4× real time).
+- Read-along highlight advanced 0→6 over 25 s at 2×; prev/next; pause; resume position.
+- App reload with network disabled: shell, book and voice all load; synthesis works offline.
+
+**Still required before the gate passes:** TTS-01..03 on the real iPhone
+(Safari + Home Screen PWA, Airplane Mode), including memory/latency of the
+medium voice and WASM SIMD support (iOS 16.4+).

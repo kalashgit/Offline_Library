@@ -4,7 +4,7 @@ A personal, offline-first mobile library for reading and listening to books whil
 
 **Primary target:** iPhone Safari / Home Screen PWA  
 **Cost target:** €0/month  
-**Current stage:** Repository foundation and 200-book intake system
+**Current stage:** App, offline TTS, PDF import and OCR implemented; iPhone acceptance pending
 
 ## Start here
 
@@ -51,8 +51,8 @@ A personal, offline-first mobile library for reading and listening to books whil
     └── books/sample-book-01/
 ```
 
-The application runtime files (`index.html`, `styles.css`, `app.js`, `sw.js`, `manifest.webmanifest`, `icons/`) are added in the implementation slices, not pre-emptively.
+Runtime: `index.html`, `styles.css`, `app.js` (shelf/reader), `tts.js` + `piper-worker.js` (offline Piper TTS), `pdf-import.js` (personal PDFs), `ocr.js` (scanned PDFs), `sw.js`, `manifest.webmanifest`, `icons/`, `vendor/` (see `vendor/THIRD_PARTY_NOTICES.md`). Tools: `tools/ingest_text.py`, `tools/validate_library.py`. Deploy: `docs/DEPLOY.md`. Device test: `docs/IPHONE_TEST_CHECKLIST.md`.
 
 ## Current next step
 
-Complete `TTS-01` to `TTS-05`: prove a device-local voice works offline in the actual iPhone Home Screen PWA before locking the speech engine.
+Deploy (`docs/DEPLOY.md`) and run `docs/IPHONE_TEST_CHECKLIST.md` on the iPhone. See `STATUS.md`.
