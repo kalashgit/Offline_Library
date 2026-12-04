@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-04 — First real book: Scientific Advertising (BOOK-21)
+- Claude C. Hopkins, *Scientific Advertising* (1923, public domain) packaged as `library/books/scientific-advertising/`: 21 chapters, ~20.5k words.
+- Source: archive.org retyped edition; `tools/sources/prep_scientific_advertising.py` keeps only the 1923 text (retyper title page, running header/footer, contact details and product catalogue removed). The source PDF is not stored in the repo.
+- Provenance and hashes in `library/books/scientific-advertising/SOURCE.md`; catalog row B17 #161 marked DONE.
+- Tested in Chromium: shelf card, 21-chapter list, Piper read-along, offline reopen after save.
+
 ## 2026-12-04 — Catalog triage, ingestion tools, CI, deploy docs
 - BOOK-02 researched (10/10 in copyright; legal free routes recorded).
 - Copyright triage for all remaining 180 titles; Scientific Advertising (1923) identified as public domain → ingestion pilot candidate.

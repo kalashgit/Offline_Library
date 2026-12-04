@@ -10,6 +10,16 @@
       "hasAudio": false,
       "path": "./library/books/sample-book-01/",
       "estimatedSizeKb": 2.5
+    },
+    {
+      "id": "scientific-advertising",
+      "title": "Scientific Advertising",
+      "author": "Claude C. Hopkins",
+      "coverColor": "#8A4B2A",
+      "totalChapters": 21,
+      "hasAudio": false,
+      "path": "./library/books/scientific-advertising/",
+      "estimatedSizeKb": 114.0
     }
   ]
 }
