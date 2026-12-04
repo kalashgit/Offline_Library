@@ -1,0 +1,422 @@
+// Offline Library – app shell, shelf, reader and read-along wiring.
+import {
+  segmentText, ReadAlongPlayer, PiperEngine, WebSpeechEngine, PIPER_VOICES,
+} from './tts.js';
+
+const $ = (id) => document.getElementById(id);
+const BOOKS_CACHE = 'offline-library-books-v1';
+
+// ---------------------------------------------------------------------------
+// Preferences (small values only → localStorage)
+
+const prefs = {
+  get(key, fallback) {
+    try { const v = localStorage.getItem('ol.' + key); return v === null ? fallback : JSON.parse(v); }
+    catch { return fallback; }
+  },
+  set(key, value) { try { localStorage.setItem('ol.' + key, JSON.stringify(value)); } catch {} },
+};
+
+const state = {
+  catalog: [],
+  book: null,       // manifest entry
+  meta: null,       // book meta.json
+  chapterIndex: 0,
+  segments: [],     // [{ id, text, el }]
+  engineKind: prefs.get('engine', 'piper'),
+  systemVoices: [],
+};
+
+// ---------------------------------------------------------------------------
+// Theme & typography
+
+function applyReadingPrefs() {
+  document.documentElement.dataset.theme = prefs.get('theme', 'auto');
+  document.documentElement.style.setProperty('--font-size', prefs.get('fontSize', 19) + 'px');
+}
+applyReadingPrefs();
+
+// ---------------------------------------------------------------------------
+// Library shelf
+
+async function fetchJSON(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${res.status} ${url}`);
+  return res.json();
+}
+
+async function isBookOffline(book) {
+  if (!('caches' in self)) return false;
+  const cache = await caches.open(BOOKS_CACHE);
+  return Boolean(await cache.match(new URL(book.path + 'meta.json', location.href).href));
+}
+
+async function loadCatalog() {
+  try {
+    const manifest = await fetchJSON('./library/manifest.json');
+    state.catalog = manifest.books;
+    renderShelf();
+  } catch (err) {
+    $('libraryStatus').textContent = 'Could not load the library. ' + (navigator.onLine ? '' : 'You are offline and the catalog is not saved yet.');
+  }
+}
+
+async function renderShelf() {
+  const q = $('search').value.trim().toLowerCase();
+  const books = state.catalog.filter((b) => !q || (b.title + ' ' + b.author).toLowerCase().includes(q));
+  $('libraryStatus').textContent = books.length ? '' : (q ? 'No matching books.' : 'No books yet.');
+  const shelf = $('shelf');
+  shelf.replaceChildren();
+  for (const book of books) {
+    const li = document.createElement('li');
+    const btn = document.createElement('button');
+    btn.className = 'book';
+    btn.innerHTML = `
+      <span class="cover" style="background:${book.coverColor}"></span>
+      <span><span class="book-title"></span><br><span class="book-meta"></span><br>
+      <span class="badge"></span></span>`;
+    btn.querySelector('.cover').textContent = book.title.slice(0, 1);
+    btn.querySelector('.book-title').textContent = book.title;
+    btn.querySelector('.book-meta').textContent = `${book.author} · ${book.totalChapters} ch`;
+    const badge = btn.querySelector('.badge');
+    badge.textContent = 'Online only';
+    isBookOffline(book).then((ok) => { if (ok) { badge.textContent = 'Offline ready'; badge.classList.add('ready'); } });
+    btn.addEventListener('click', () => openBook(book));
+    li.append(btn);
+    shelf.append(li);
+  }
+}
+
+// Deliberate per-book offline save: metadata + every chapter, or nothing.
+async function saveBookOffline(book, meta) {
+  const cache = await caches.open(BOOKS_CACHE);
+  const urls = [book.path + 'meta.json', ...meta.chapters.flatMap((c) => [c.textPath, c.audioPath].filter(Boolean))]
+    .map((u) => new URL(u, location.href).href);
+  const responses = await Promise.all(urls.map(async (u) => {
+    const r = await fetch(u, { cache: 'no-cache' });
+    if (!r.ok) throw new Error('Missing file ' + u);
+    return [u, r];
+  }));
+  await Promise.all(responses.map(([u, r]) => cache.put(u, r)));
+}
+
+// ---------------------------------------------------------------------------
+// Reader
+
+function showView(name) {
+  $('libraryView').hidden = name !== 'library';
+  $('readerView').hidden = name !== 'reader';
+  $('player').hidden = name !== 'reader';
+  $('backBtn').hidden = name !== 'reader';
+  if (name === 'library') $('viewTitle').textContent = 'Library';
+}
+
+async function openBook(book) {
+  player.stop();
+  state.book = book;
+  $('viewTitle').textContent = book.title;
+  showView('reader');
+  try {
+    state.meta = await fetchJSON(book.path + 'meta.json');
+  } catch {
+    $('readerText').textContent = 'This book is not available offline yet. Connect once and open it to save it.';
+    return;
+  }
+  const sel = $('chapterSelect');
+  sel.replaceChildren(...state.meta.chapters.map((c, i) => new Option(c.title, i)));
+  const pos = prefs.get('pos.' + book.id, { chapter: 0, segment: 0 });
+  await openChapter(pos.chapter, pos.segment);
+  prefs.set('lastBook', book.id);
+  // Save offline in the background (complete package or nothing).
+  if ('caches' in self) saveBookOffline(book, state.meta).catch(() => {});
+}
+
+async function openChapter(index, segmentIndex = 0) {
+  player.stop();
+  const chapters = state.meta.chapters;
+  state.chapterIndex = Math.max(0, Math.min(index, chapters.length - 1));
+  const ch = chapters[state.chapterIndex];
+  $('chapterSelect').value = state.chapterIndex;
+  $('prevChapter').disabled = state.chapterIndex === 0;
+  $('nextChapter').disabled = state.chapterIndex === chapters.length - 1;
+
+  const article = $('readerText');
+  article.textContent = 'Loading…';
+  let text;
+  try {
+    const res = await fetch(ch.textPath);
+    if (!res.ok) throw new Error();
+    text = await res.text();
+  } catch {
+    article.textContent = 'This chapter could not be loaded. It may not be saved for offline use.';
+    return;
+  }
+
+  const frag = document.createDocumentFragment();
+  const h = document.createElement('h2');
+  h.textContent = ch.title;
+  frag.append(h);
+  state.segments = [];
+  const paragraphs = segmentText(text);
+  // Drop a leading line that only repeats the chapter title.
+  if (paragraphs[0]?.length === 1 && paragraphs[0][0].replace(/[^\w]/g, '').toLowerCase() === ch.title.replace(/[^\w]/g, '').toLowerCase()) paragraphs.shift();
+  for (const sentences of paragraphs) {
+    const p = document.createElement('p');
+    sentences.forEach((s, k) => {
+      const span = document.createElement('span');
+      span.className = 'seg';
+      span.dataset.seg = state.segments.length;
+      span.textContent = s;
+      p.append(span, k < sentences.length - 1 ? ' ' : '');
+      state.segments.push({ id: `${ch.chapterId}-s${state.segments.length}`, text: s, el: span });
+    });
+    frag.append(p);
+  }
+  article.replaceChildren(frag);
+  player.setSegments(state.segments, segmentIndex);
+  highlight(segmentIndex, segmentIndex > 0);
+  if (segmentIndex === 0) window.scrollTo(0, 0);
+  savePosition();
+}
+
+function highlight(i, scroll = true) {
+  document.querySelectorAll('.seg.speaking').forEach((el) => el.classList.remove('speaking'));
+  const seg = state.segments[i];
+  if (!seg || !prefs.get('follow', true)) return;
+  if (player.state !== 'idle' || i > 0) seg.el.classList.add('speaking');
+  if (scroll) seg.el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
+function savePosition() {
+  if (!state.book) return;
+  prefs.set('pos.' + state.book.id, { chapter: state.chapterIndex, segment: player.index });
+}
+
+// ---------------------------------------------------------------------------
+// Read-along player
+
+const piper = PiperEngine.supported() ? new PiperEngine() : null;
+const system = WebSpeechEngine.supported() ? new WebSpeechEngine() : null;
+
+const player = new ReadAlongPlayer({
+  onSegment: (i) => { highlight(i); savePosition(); },
+  onState: (s) => {
+    const playing = s === 'playing' || s === 'loading';
+    $('playBtn').textContent = playing ? '❚❚' : '▶';
+    $('playBtn').setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    if (s === 'loading') setSource(currentEngineLabel() + ' · preparing…');
+    else setSource(currentEngineLabel());
+    if (s === 'idle') document.querySelectorAll('.seg.speaking').forEach((el) => el.classList.remove('speaking'));
+  },
+  onEnd: async () => {
+    // Continue into the next chapter.
+    if (state.chapterIndex < state.meta.chapters.length - 1) {
+      await openChapter(state.chapterIndex + 1, 0);
+      player.play(0);
+    }
+  },
+  onError: (err) => setSource('Speech stopped: ' + err.message, true),
+});
+player.rate = prefs.get('rate', 1);
+$('rateSelect').value = String(player.rate);
+
+function currentEngineLabel() {
+  return player.engine ? player.engine.label : 'Offline speech unavailable – open Settings';
+}
+
+function setSource(text, warn = false) {
+  $('playerSource').textContent = text;
+  $('playerSource').classList.toggle('warn', warn);
+}
+
+async function selectEngine(kind) {
+  state.engineKind = kind;
+  prefs.set('engine', kind);
+  if (kind === 'piper' && piper) {
+    const id = prefs.get('piperVoice', PIPER_VOICES[0].id);
+    if (!(await PiperEngine.isInstalled(id))) {
+      player.engine = null;
+      setSource('Piper voice not installed – open Settings ⚙︎ to install (one-time download)', true);
+      return;
+    }
+    try {
+      setSource('Loading Piper voice…');
+      await piper.load(id);
+      player.setEngine(piper);
+      setSource(piper.label);
+    } catch (err) {
+      player.engine = null;
+      setSource('Piper failed to load: ' + err.message, true);
+    }
+  } else if (kind === 'system' && system) {
+    const name = prefs.get('systemVoice', null);
+    system.voice = state.systemVoices.find((v) => v.name === name) || state.systemVoices.find((v) => v.default) || null;
+    player.setEngine(system);
+    setSource(system.label);
+  } else {
+    player.engine = null;
+    setSource('Offline speech is not available in this browser', true);
+  }
+}
+
+$('playBtn').addEventListener('click', () => {
+  if (!player.engine) { openSettings(); return; }
+  player.toggle();
+});
+$('stopBtn').addEventListener('click', () => { player.stop(); });
+$('prevSeg').addEventListener('click', () => player.step(-1));
+$('nextSeg').addEventListener('click', () => player.step(1));
+$('rateSelect').addEventListener('change', (e) => {
+  const rate = Number(e.target.value);
+  prefs.set('rate', rate);
+  player.setRate(rate);
+});
+// Tap a sentence to jump there.
+$('readerText').addEventListener('click', (e) => {
+  const el = e.target.closest('.seg');
+  if (!el) return;
+  const i = Number(el.dataset.seg);
+  if (player.state === 'playing' || player.state === 'loading') player.play(i);
+  else { player.index = i; highlight(i, false); savePosition(); }
+});
+
+// ---------------------------------------------------------------------------
+// Navigation
+
+$('backBtn').addEventListener('click', () => { player.stop(); state.book = null; showView('library'); renderShelf(); });
+$('search').addEventListener('input', renderShelf);
+$('chapterSelect').addEventListener('change', (e) => openChapter(Number(e.target.value)));
+$('prevChapter').addEventListener('click', () => openChapter(state.chapterIndex - 1));
+$('nextChapter').addEventListener('click', () => openChapter(state.chapterIndex + 1));
+document.addEventListener('visibilitychange', savePosition);
+
+// ---------------------------------------------------------------------------
+// Settings
+
+async function refreshPiperStatus() {
+  if (!piper) {
+    $('piperStatus').textContent = 'Not supported in this browser (needs WebAssembly + module workers).';
+    $('installVoice').disabled = true;
+    return;
+  }
+  const id = $('piperVoice').value;
+  const v = PIPER_VOICES.find((x) => x.id === id);
+  const installed = await PiperEngine.isInstalled(id);
+  $('installVoice').textContent = installed ? 'Installed ✓' : `Install voice (~${v.sizeMb + 34} MB, once)`;
+  $('installVoice').disabled = installed;
+  $('removeVoice').hidden = !installed;
+  $('piperStatus').textContent = installed
+    ? 'Stored on this device. Works in Airplane Mode.'
+    : 'Downloads the open-source Piper engine and voice once; afterwards speech runs fully offline.';
+}
+
+async function refreshOfflineStatus() {
+  const parts = [];
+  parts.push('serviceWorker' in navigator && navigator.serviceWorker.controller ? 'App shell cached ✓' : 'App shell not cached yet (reload once online)');
+  if (navigator.storage?.estimate) {
+    const { usage = 0, quota = 0 } = await navigator.storage.estimate();
+    parts.push(`Storage used ${(usage / 1048576).toFixed(0)} MB of ${(quota / 1048576).toFixed(0)} MB`);
+  }
+  if (navigator.storage?.persisted) parts.push((await navigator.storage.persisted()) ? 'Persistent storage ✓' : 'Storage may be evicted by the browser');
+  $('offlineStatus').textContent = parts.join(' · ');
+}
+
+async function populateSystemVoices() {
+  if (!system) { $('systemVoice').replaceChildren(new Option('Not supported', '')); return; }
+  state.systemVoices = await WebSpeechEngine.voices();
+  const sorted = [...state.systemVoices].sort((a, b) =>
+    (b.lang.startsWith('en') - a.lang.startsWith('en')) || (b.localService - a.localService) || a.name.localeCompare(b.name));
+  $('systemVoice').replaceChildren(...sorted.map((v) =>
+    new Option(`${v.name} · ${v.lang}${v.localService ? ' · local' : ''}`, v.name)));
+  const saved = prefs.get('systemVoice', null);
+  if (saved) $('systemVoice').value = saved;
+}
+
+function openSettings() {
+  $('fontSize').value = prefs.get('fontSize', 19);
+  $('theme').value = prefs.get('theme', 'auto');
+  $('followHighlight').checked = prefs.get('follow', true);
+  document.querySelectorAll('input[name=engine]').forEach((r) => { r.checked = r.value === state.engineKind; });
+  refreshPiperStatus();
+  refreshOfflineStatus();
+  $('settings').showModal();
+}
+
+$('settingsBtn').addEventListener('click', openSettings);
+$('fontSize').addEventListener('input', (e) => { prefs.set('fontSize', Number(e.target.value)); applyReadingPrefs(); });
+$('theme').addEventListener('change', (e) => { prefs.set('theme', e.target.value); applyReadingPrefs(); });
+$('followHighlight').addEventListener('change', (e) => { prefs.set('follow', e.target.checked); highlight(player.index, false); });
+document.querySelectorAll('input[name=engine]').forEach((r) => r.addEventListener('change', () => selectEngine(r.value)));
+$('piperVoice').addEventListener('change', async (e) => {
+  prefs.set('piperVoice', e.target.value);
+  await refreshPiperStatus();
+  if (state.engineKind === 'piper') selectEngine('piper');
+});
+$('systemVoice').addEventListener('change', (e) => {
+  prefs.set('systemVoice', e.target.value);
+  if (state.engineKind === 'system') selectEngine('system');
+});
+
+$('installVoice').addEventListener('click', async () => {
+  const id = $('piperVoice').value;
+  const bar = $('installProgress');
+  bar.hidden = false; bar.value = 0;
+  $('installVoice').disabled = true;
+  $('piperStatus').textContent = 'Downloading… keep this screen open.';
+  try {
+    if (navigator.storage?.persist) await navigator.storage.persist();
+    await PiperEngine.install(id, (p) => { bar.value = p; });
+    document.querySelector('input[name=engine][value=piper]').checked = true;
+    await selectEngine('piper');
+  } catch (err) {
+    $('piperStatus').textContent = 'Install failed: ' + err.message + (navigator.onLine ? '' : ' (you are offline)');
+    $('installVoice').disabled = false;
+    return;
+  } finally {
+    bar.hidden = true;
+  }
+  refreshPiperStatus();
+});
+
+$('removeVoice').addEventListener('click', async () => {
+  const id = $('piperVoice').value;
+  if (piper?.voiceId === id) { player.stop(); piper.dispose(); player.engine = null; }
+  await PiperEngine.uninstall(id);
+  refreshPiperStatus();
+  if (state.engineKind === 'piper') selectEngine('piper');
+});
+
+$('testVoice').addEventListener('click', () => {
+  const engine = player.engine;
+  if (!engine) return;
+  engine.unlock();
+  engine.cancel();
+  engine.speak('This is your offline reading voice. Every word is generated on this device.').catch((e) => {
+    if (e.name !== 'AbortError') $('piperStatus').textContent = 'Test failed: ' + e.message;
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Boot
+
+async function boot() {
+  $('piperVoice').replaceChildren(...PIPER_VOICES.map((v) => new Option(v.label, v.id)));
+  $('piperVoice').value = prefs.get('piperVoice', PIPER_VOICES[0].id);
+  if (!piper) document.querySelector('input[name=engine][value=piper]').disabled = true;
+  await populateSystemVoices();
+  if (state.engineKind === 'piper' && !piper) state.engineKind = 'system';
+  await selectEngine(state.engineKind);
+  await loadCatalog();
+  const last = prefs.get('lastBook', null);
+  const book = state.catalog.find((b) => b.id === last);
+  if (book && location.hash === '#resume') openBook(book);
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+  }
+}
+
+boot();
+
+// Exposed for automated tests only.
+window.__offlineLibrary = { state, player, piper, system, selectEngine, openBook };

@@ -18,18 +18,18 @@ This is the canonical implementation checklist. Keep tasks small and ordered. `[
 - [ ] TTS-01 Test `speechSynthesis` voice enumeration and `localService` on the target iPhone.
 - [ ] TTS-02 Prove selected voice works in Airplane Mode in Safari.
 - [ ] TTS-03 Repeat test from Home Screen installed PWA.
-- [ ] TTS-04 Test segmentation, pause/resume, speed, previous/next and text highlight.
-- [ ] TTS-05 Record results and decide: device-local Web Speech, bundled local engine, or licensed pre-rendered audio.
+- [x] TTS-04 Test segmentation, pause/resume, speed, previous/next and text highlight. (desktop Chromium; repeat on iPhone in TTS-03)
+- [ ] TTS-05 Record results and decide: device-local Web Speech, bundled local engine, or licensed pre-rendered audio. (Piper bundled engine implemented as primary; confirm after TTS-01..03)
 
 ## APP — Core PWA
 
-- [ ] APP-01 Implement the static app shell and relative-path-safe manifest.
-- [ ] APP-02 Implement library shelf and runtime catalog loading.
-- [ ] APP-03 Implement text reader, chapter navigation and reading-state persistence.
-- [ ] APP-04 Implement read-along player from the selected TTS decision.
-- [ ] APP-05 Implement sentence/paragraph highlight and synchronized scrolling.
-- [ ] APP-06 Implement Service Worker shell caching and version cleanup.
-- [ ] APP-07 Implement deliberate per-book offline caching and complete-package checks.
+- [x] APP-01 Implement the static app shell and relative-path-safe manifest.
+- [x] APP-02 Implement library shelf and runtime catalog loading.
+- [x] APP-03 Implement text reader, chapter navigation and reading-state persistence.
+- [x] APP-04 Implement read-along player from the selected TTS decision.
+- [x] APP-05 Implement sentence/paragraph highlight and synchronized scrolling.
+- [x] APP-06 Implement Service Worker shell caching and version cleanup.
+- [x] APP-07 Implement deliberate per-book offline caching and complete-package checks.
 - [ ] APP-08 Complete iPhone Airplane Mode acceptance tests.
 
 ## IMPORT — User-owned local PDFs

@@ -1,40 +1,38 @@
 # Project Status
 
-**Last updated:** 2026-12-03  
+**Last updated:** 2026-12-04  
 **Repository:** `kalashgit/Offline_Library`  
 **Default branch:** `main`  
-**Working branch:** `setup/project-system-2026-12-03`
+**Working branch:** `claude/ecstatic-hawking-9pcex1`
 
 ## Current state
 
-- Repository identified and inspected. At the start of this work, `main` contained only a minimal README.
-- Project organization, requirements baseline, task ledger, rights workflow, TTS decision record, schemas, sample data and 200-book queue have been prepared on the setup branch.
-- Pull request review/merge is the next repository action.
-- No application UI or PWA runtime has been implemented yet.
-- No real business title has been source-verified or packaged yet.
+- Static PWA implemented: shelf, search, reader, chapters, theme/text size, saved position, service worker, per-book offline save.
+- Offline read-along implemented with **Piper** (open-source neural TTS, on-device WASM) as primary engine and device `speechSynthesis` as secondary. Sentence highlight + auto-scroll, play/pause/stop, prev/next, 0.75–2×, auto-continue to next chapter.
+- Verified in headless Chromium: voice install, synthesis (~4× real time, `en_US-amy-low`), highlight progression, resume, and full offline reload. **Not yet run on an iPhone.**
+- Batch B01 researched: 9 purchase-required, 1 author free-download lead (Work the System – verify on device, personal import only).
 
 ## Completion metrics
 
 | Area | State |
 |---|---:|
 | Supplied book records imported | 200 / 200 |
-| Category distribution checked | 4 × 50 |
-| Priority reading order preserved | 12 / 12 |
-| Research sources verified | 0 / 200 |
-| Rights status verified | 0 / 200 |
+| Research sources verified | 10 / 200 |
+| Titles with official free full text | 1 lead (unconfirmed) |
 | Real book packages ready | 0 |
-| Sample fixture chapters | 2 |
+| App implementation | APP-01..07 done |
+| Desktop TTS + offline tests | Pass |
 | iOS offline TTS tests | Not run |
-| PWA offline tests | Not run |
-| App implementation | Not started |
+| PDF import | Not started |
 
 ## Current blockers / risks
 
-1. Offline TTS engine is not selected. Device-native speech is the first feasibility candidate, but it must pass the target iPhone Airplane Mode test.
-2. Some business books may not have a legally redistributable full PDF. Do not mirror third-party PDFs without rights evidence.
-3. GitHub Pages content is publicly reachable even where the source repository is private. Keep personal imports and unlicensed material out of any deployed path.
-4. iPhone storage quotas and background/screen-lock behavior require real-device tests.
+1. iPhone gate (TTS-01..03, APP-08) needs the real device: WASM SIMD needs iOS 16.4+; check memory with a 63 MB medium voice.
+2. Voice download comes from huggingface.co on first install; after that everything is offline.
+3. Most of the 200 titles are in copyright with no lawful free PDF. The route for them is buy/borrow → import a personal copy (IMP-01..06) — never committed to Git.
 
 ## Next action
 
-Complete `TTS-01` through `TTS-05` as one small feasibility workstream, then begin `APP-01`. Research Batch B01 can be conducted in parallel as a separate task, but no title enters the runtime manifest until it passes the required source, rights, processing and QA checks.
+1. On iPhone: open the deployed Pages URL in Safari → Settings ⚙︎ → Install voice → Add to Home Screen → Airplane Mode → play sample book. Record results in ADR-001 (TTS-01..03, TTS-05).
+2. Then IMP-01..06 (local PDF import) so purchased/borrowed books can be read aloud.
+3. Continue BOOK-02 research in parallel.

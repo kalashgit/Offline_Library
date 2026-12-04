@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-04 — App + offline neural TTS
+- BOOK-01: researched Batch B01. 9/10 purchase-required (no official free full text); Work the System recorded as an author free-download lead (personal import only).
+- Added the static PWA: library shelf + search, reader with chapter navigation, theme/text size, saved position (APP-01..03).
+- Added open-source Piper neural TTS running on-device (ONNX Runtime Web + piper-phonemize WASM) and system-voice fallback; sentence highlight + auto-scroll, play/pause/stop, prev/next, 0.75–2× (APP-04/05).
+- Added service worker: shell precache, per-book complete offline save, offline voice serving (APP-06/07).
+
 ## 2026-12-03 — Repository system foundation
 - Added unified product/technical specification incorporating the mobile PWA build plan and offline PDF/TTS requirements.
 - Added phased roadmap, task ledger, status, backlog and agent handoff rules.
