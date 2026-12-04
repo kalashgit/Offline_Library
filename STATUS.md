@@ -32,7 +32,7 @@
 
 1. **iPhone tests** – need the device: `docs/IPHONE_TEST_CHECKLIST.md`.
 2. **Hosting** – private repo cannot use free GitHub Pages: choose an option in `docs/DEPLOY.md`.
-3. **Pilot book text** – Project Gutenberg / Wikisource / Fadedpage are blocked by this environment's network policy.
+3. **Pilot book text** – network now allows Gutenberg/Wikisource/Fadedpage (environment `Offline_Library`), but Gutenberg answers HTTP 503 to automated requests and the other two do not host *Scientific Advertising*. A manually downloaded public-domain text file unblocks BOOK-21.
 4. **Copyright** – 197/200 titles are in copyright with no redistributable copy; route = buy/borrow → personal import.
 
 ## Next action
