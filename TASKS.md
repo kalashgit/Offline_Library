@@ -68,7 +68,7 @@ This is the canonical implementation checklist. Keep tasks small and ordered. `[
 - [ ] BOOK-18 Research Batch B18. (copyright triage done; official-source search pending)
 - [ ] BOOK-19 Research Batch B19. (copyright triage done; official-source search pending)
 - [ ] BOOK-20 Research Batch B20. (copyright triage done; official-source search pending)
-- [ ] BOOK-21 Process one rights-cleared title end-to-end as the ingestion pilot. (Pilot: Scientific Advertising, 1923, public domain. Tools ready: tools/ingest_text.py + tools/validate_library.py. Blocked: Project Gutenberg answers 503 to the build environment; Wikisource and Fadedpage do not host it. Unblock: download the PD plain text yourself, commit it to `catalog/sources/`, run `python3 tools/ingest_text.py ...` then `tools/validate_library.py`.)
+- [x] BOOK-21 Process one rights-cleared title end-to-end as the ingestion pilot. Done 2026-12-04: Scientific Advertising (1923, public domain) from archive.org → `tools/sources/prep_scientific_advertising.py` → `tools/ingest_text.py` → `library/books/scientific-advertising/` (21 chapters, ~114 KB). Validated; tested in Chromium (shelf, chapters, Piper read-along, offline reopen).
 - [ ] BOOK-22 Validate the pilot package on iPhone offline before scaling.
 
 ## Agent completion checklist

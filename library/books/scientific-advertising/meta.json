@@ -1,0 +1,133 @@
+{
+  "id": "scientific-advertising",
+  "title": "Scientific Advertising",
+  "author": "Claude C. Hopkins",
+  "chapters": [
+    {
+      "chapterId": "ch01",
+      "title": "CHAPTER 1: How Advertising Laws Are Established",
+      "textPath": "./library/books/scientific-advertising/text/ch01.txt",
+      "audioPath": null
+    },
+    {
+      "chapterId": "ch02",
+      "title": "CHAPTER 2: Just Salesmanship",
+      "textPath": "./library/books/scientific-advertising/text/ch02.txt",
+      "audioPath": null
+    },
+    {
+      "chapterId": "ch03",
+      "title": "CHAPTER 3: Offer Service",
+      "textPath": "./library/books/scientific-advertising/text/ch03.txt",
+      "audioPath": null
+    },
+    {
+      "chapterId": "ch04",
+      "title": "CHAPTER 4: Mail Order Advertising – What It Teaches",
+      "textPath": "./library/books/scientific-advertising/text/ch04.txt",
+      "audioPath": null
+    },
+    {
+      "chapterId": "ch05",
+      "title": "CHAPTER 5: Headlines",
+      "textPath": "./library/books/scientific-advertising/text/ch05.txt",
+      "audioPath": null
+    },
+    {
+      "chapterId": "ch06",
+      "title": "CHAPTER 6: Psychology",
+      "textPath": "./library/books/scientific-advertising/text/ch06.txt",
+      "audioPath": null
+    },
+    {
+      "chapterId": "ch07",
+      "title": "CHAPTER 7: Being Specific",
+      "textPath": "./library/books/scientific-advertising/text/ch07.txt",
+      "audioPath": null
+    },
+    {
+      "chapterId": "ch08",
+      "title": "CHAPTER 8: Tell Your Full Story",
+      "textPath": "./library/books/scientific-advertising/text/ch08.txt",
+      "audioPath": null
+    },
+    {
+      "chapterId": "ch09",
+      "title": "CHAPTER 9: Art In Advertising",
+      "textPath": "./library/books/scientific-advertising/text/ch09.txt",
+      "audioPath": null
+    },
+    {
+      "chapterId": "ch10",
+      "title": "CHAPTER 10: Things Too Costly",
+      "textPath": "./library/books/scientific-advertising/text/ch10.txt",
+      "audioPath": null
+    },
+    {
+      "chapterId": "ch11",
+      "title": "CHAPTER 11: Information",
+      "textPath": "./library/books/scientific-advertising/text/ch11.txt",
+      "audioPath": null
+    },
+    {
+      "chapterId": "ch12",
+      "title": "CHAPTER 12: Strategy",
+      "textPath": "./library/books/scientific-advertising/text/ch12.txt",
+      "audioPath": null
+    },
+    {
+      "chapterId": "ch13",
+      "title": "CHAPTER 13: Use Of Samples",
+      "textPath": "./library/books/scientific-advertising/text/ch13.txt",
+      "audioPath": null
+    },
+    {
+      "chapterId": "ch14",
+      "title": "CHAPTER 14: Getting Distribution",
+      "textPath": "./library/books/scientific-advertising/text/ch14.txt",
+      "audioPath": null
+    },
+    {
+      "chapterId": "ch15",
+      "title": "CHAPTER 15: Test Campaigns",
+      "textPath": "./library/books/scientific-advertising/text/ch15.txt",
+      "audioPath": null
+    },
+    {
+      "chapterId": "ch16",
+      "title": "CHAPTER 16: Leaning On Dealers",
+      "textPath": "./library/books/scientific-advertising/text/ch16.txt",
+      "audioPath": null
+    },
+    {
+      "chapterId": "ch17",
+      "title": "CHAPTER 17: Individuality",
+      "textPath": "./library/books/scientific-advertising/text/ch17.txt",
+      "audioPath": null
+    },
+    {
+      "chapterId": "ch18",
+      "title": "CHAPTER 18: Negative Advertising",
+      "textPath": "./library/books/scientific-advertising/text/ch18.txt",
+      "audioPath": null
+    },
+    {
+      "chapterId": "ch19",
+      "title": "CHAPTER 19: Letter Writing",
+      "textPath": "./library/books/scientific-advertising/text/ch19.txt",
+      "audioPath": null
+    },
+    {
+      "chapterId": "ch20",
+      "title": "CHAPTER 20: A Name That Helps",
+      "textPath": "./library/books/scientific-advertising/text/ch20.txt",
+      "audioPath": null
+    },
+    {
+      "chapterId": "ch21",
+      "title": "CHAPTER 21: Good Business",
+      "textPath": "./library/books/scientific-advertising/text/ch21.txt",
+      "audioPath": null
+    }
+  ]
+}
